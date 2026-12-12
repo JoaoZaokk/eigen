@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "eigen-harness"
+version = "0.2.0-beta.1"
+description = "Eigen deterministic agent exoskeleton (Beta) + Cassandra Zero-Softmax JEPA Critic & PLSS"
+readme = "README.md"
+license = {text = "Apache-2.0"}
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+tui = ["rich>=13.0"]
+dev = ["pytest>=8.0", "fastapi>=0.110", "httpx>=0.27"]
+
+[project.scripts]
+eigen = "eigen.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["eigen*"]

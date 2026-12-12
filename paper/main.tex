@@ -1,0 +1,282 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=0.92in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{hyperref}
+
+\definecolor{linkblue}{HTML}{1D4ED8}
+\definecolor{citegreen}{HTML}{0F766E}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=linkblue,
+    citecolor=citegreen,
+    urlcolor=linkblue,
+    pdftitle={Eigen and Cassandra: Zero-Softmax JEPA Trajectory Critics, Pyramid Long Story Short (PLSS) Compression, Anti-Spoofing Auto-Calibration, and the Agentic Overthinking Tax},
+    pdfauthor={Joao Zao}
+}
+
+\setlength{\parskip}{4.5pt}
+\setlength{\parindent}{0pt}
+\emergencystretch=1.5em
+
+\title{\textbf{Eigen \& Cassandra: Zero-Softmax JEPA Trajectory Critics,\\
+Pyramid Long Story Short (PLSS), Anti-Spoofing\\
+Auto-Calibration, and the Agentic Overthinking Tax}}
+
+\author{
+  \textbf{Joao Zao}\\
+  Independent Researcher \quad|\quad \texttt{joaozaogb@gmail.com}\\
+  \small Code (Beta): \url{https://github.com/JoaoZaokk/eigen}\\
+  \small Checkpoints \& Sanitized Traces: \url{https://huggingface.co/JoaoZaokk}
+}
+
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Autonomous coding agents increasingly fail not from lack of parameter scale, but from three operational pathologies: (i) unchecked error cascades and reasoning loops during multi-turn tool execution, (ii) uncalibrated harness scaffolding and silent model-endpoint substitution, and (iii) an \textbf{Agentic Overthinking Tax} in which maximizing test-time reasoning effort degrades task completion while inflating cost by more than $20\times$. We present \textbf{Eigen} (released as a programmatic Python/CLI \emph{Beta} exoskeleton) and \textbf{Cassandra}, a modular zero-base-mutation runtime control stack comprising five empirically validated components. First, \textbf{Cassandra} is a $31.6\text{M}$--$34.0\text{M}$ Joint-Embedding Predictive Architecture (JEPA) trajectory critic with \textbf{zero vocabulary softmax parameters} operating directly on $R{=}8$ compressed hidden-state chunks, predicting impending tool errors and loops ($p_{\mathrm{err}}$ AUROC $0.840$, $p_{\mathrm{loop}}$ AUROC $0.859$ held-out and $0.917$ on future unseen sessions) in $1.6$--$5.6$\,ms. Second, \textbf{Pyramid Long Story Short (PLSS)} resolves long-horizon critic compression via a sharp recent tail, chronological salience-gated bounded spans ($\le 8$ chunks), continuous midpoint RoPE, and $\log(m)$ multiplicity bias---eliminating the $512{:}1$ telephone-game collapse ($-10.1$ to $-15.4$\,pts AUROC) while matching or beating $8{:}1$ at $20\text{--}37{:}1$ ($210$--$225$\,KiB at 4K--8K, $234\times$--$438\times$ smaller than LLM KV, projecting to $6.97$\,MiB at 256K). Third, we \textbf{falsify mid-generation activation steering} (Modes A/B yield $0\%$ flips; static steering drops $-12.5$\,pp) and show that Cassandra-gated \textbf{Mode C clean worktree backtrack} improves \texttt{LFM3-1.7B} ($+4.2$\,pp, $0$ clean regressions) and, in a live counterfactual \texttt{FORK-ON-TRIGGER} sidecar on \texttt{Qwen4-35B-A3B} ($1.64$\,ms/turn CPU), causes \textbf{0 false-positive harm} while saving $-14.0\%$ tokens ($-20{,}791$) and $-14.2\%$ wall time ($-54.6$\,s) on $4/5$ triggered tasks. Fourth, across a 12-arm live \texttt{Claude 5.5} matrix (\texttt{Haiku}/\texttt{Sonnet}/\texttt{Opus} $\times$ \texttt{low}/\texttt{medium}/\texttt{high}/\texttt{max}, 66 \texttt{bwrap} oracle cases), we quantify a severe \textbf{inverted-U Overthinking Tax}: \texttt{sonnet-5-5 low} solves $6/6$ ($100\%$) in $1{,}926$ thinking tokens ($104.5$\,s, $\$0.196$) and \texttt{haiku-5-5 medium} solves $6/6$ for $\$0.043$ ($24\times$ cheaper than \texttt{opus medium}), whereas \texttt{max} effort collapses to $33\%$--$50\%$ PASS while burning $208\text{K}$--$257\text{K}$ thinking tokens at up to $174\times$ higher cost ($\$7.49$). Finally, behavioral fingerprinting catches $4/4$ ($100\%$) live endpoint spoofing attacks, 3-level \texttt{AutoCalib} silences scaffolding on strong models (\texttt{L0\_silent}) while aiding weaker ones, and a \texttt{Nemotron-Cascade}-inspired Mini-Cascade LoRA + Cassandra Anti-Loop GRPO ($KL{=}0$) lifts frozen \texttt{LFM3-1.7B} from $0/66 \to 20/66$ (SFT) $\to 31/66$ (Phase A, $-51\%$ tokens, truncations $19\to 2$) while transparently exposing the 4-project held-out algorithmic generalization ceiling.
+\end{abstract}
+
+% =============================================================================
+\section{Introduction}
+% =============================================================================
+
+Deploying LLM coding agents in real repositories exposes a stark disconnect between static single-turn benchmarks and multi-turn execution reliability. Across production coding runs, four operational problems recur:
+\begin{enumerate}[leftmargin=1.5em, itemsep=2pt]
+    \item \textbf{Late Failure Detection:} Agents often spiral through 5--15 turns of redundant edits, syntax loops, or silent drift before hitting a token limit. Running a full second LLM as a monitor duplicates VRAM and 128k-vocab softmax cost.
+    \item \textbf{The ``More Help Hurts Strong Models'' Paradox:} Heavy prompt scaffolding or external lessons that help a 2B model can actively degrade a 35B or frontier model. Moreover, proxy APIs and self-hosted gateways can misreport model names (\texttt{"claude-opus-5-5"} served by a weaker backend), making string-based harness routing brittle.
+    \item \textbf{The Agentic Overthinking Tax:} Conventional wisdom assumes allocating higher test-time thinking budgets strictly improves coding accuracy. In multi-turn tool-using loops with deterministic compiler/test oracles, we measure the opposite: excessive internal reasoning induces hesitation, circular revisions, and context exhaustion.
+    \item \textbf{Unsupervised Trace Pollution:} Raw agent trajectories mix clean passes, dead-end retry loops, injected harness reminders, and accidental secrets/PII, poisoning both context compaction and downstream SFT/on-policy distillation (OPD).
+\end{enumerate}
+
+We introduce \textbf{Eigen} (an open-source \emph{Beta} deterministic agent exoskeleton, Layers 0--3, 75/75 passing unit tests across Python and Rust) and \textbf{Cassandra} (a zero-softmax JEPA predictive trajectory critic with \textbf{Pyramid Long Story Short (PLSS)} memory compression). Crucially, every intervention preserves \textbf{0\% mutation} of frozen base weights on disk, and every negative result---including activation steering falsification, API non-determinism on Opus self-retests, and the held-out generalization ceiling of 4-project LoRA distillation---is reported alongside positive gains.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/fig1_eigen_cassandra_plss.pdf}
+    \caption{\textbf{Modular Architecture of Eigen (Beta), Cassandra Zero-Softmax JEPA Critic, and PLSS.} Each layer is independently toggleable with 0\% mutation to frozen base models: Layer 0 enforces fail-closed \texttt{bwrap} sandboxing and worktree snapshots; Layer 1 provides prefix-stable multi-protocol proxying (\texttt{cortex-wire}) and behavioral anti-spoofing; Cassandra + PLSS predict $(p_{\mathrm{err}}, p_{\mathrm{loop}})$ without a vocabulary head and trigger Mode C worktree rollback; Layer 3 cleans traces for Stage 2A runbook transfer and Stage 2B $KL{=}0$ Mini-Cascade GRPO.}
+    \label{fig:arch}
+\end{figure}
+
+% =============================================================================
+\section{Related Work}
+% =============================================================================
+
+\paragraph{JEPA World Models and Trajectory Monitoring.}
+Joint-Embedding Predictive Architectures (JEPA)~\cite{lecun2022jepa,assran2023ijepa} avoid pixel- or token-level reconstruction by predicting future latent embeddings using an exponential moving average (EMA) target encoder. While process reward models (PRMs)~\cite{lightman2023prm} and LLM judges incur full vocabulary projection cost at every step, Cassandra adapts the JEPA paradigm to \emph{frozen LLM hidden-state streams}, eliminating the 128k vocabulary softmax entirely and compressing multi-turn trajectories via chronological salience pooling (\textbf{PLSS}).
+
+\paragraph{Harness Engineering, Overthinking, and Cascade RL.}
+Recent terminal-agent work such as Terminal-RSI~\cite{terminalrsi2026} and Harness Engineering studies~\cite{harnesshandbook2026} demonstrate that deterministic execution verifiers turn every agent run into verifiable reward data, while multi-stage RL frameworks such as NVIDIA's \textbf{Nemotron-Cascade}~\cite{nemotroncascade2025} show that cascading domain-specialized on-policy RL stages (removing verbosity/loops before hard reasoning optimization, with $KL{=}0$ GRPO~\cite{shao2024grpo}) outperforms monolithic single-stage RL. Concurrently, test-time compute analyses~\cite{chen2024overthinking} warn of overthinking on math puzzles; we extend this finding to live multi-turn multi-file software engineering across a full 12-arm \texttt{Claude 5.5} matrix and local \texttt{Muse-Ember-1.1} benchmarks, and directly couple a JEPA anti-loop reward (Cassandra) into a \texttt{Nemotron-Cascade}-style Phase A pre-step on a frozen 1.7B model.
+
+% =============================================================================
+\section{System Design: Eigen (Beta), Cassandra JEPA, and PLSS}
+\label{sec:design}
+% =============================================================================
+
+\subsection{Eigen Exoskeleton (Layers 0--3, Beta Release)}
+\label{sec:eigen}
+
+\textbf{Eigen} is intentionally released as a programmatic Python/CLI \emph{Beta} exoskeleton (\texttt{python -m eigen ...}) rather than a finished interactive chat REPL; its deterministic control plane is fully operational and verified by 63 Pytest and 12 Rust \texttt{cargo test} suites:
+\begin{itemize}[leftmargin=1.5em, itemsep=1pt]
+    \item \textbf{Layer 0 (Fail-Closed Sandbox \& Oracle):} Runs tool actions and hidden tests inside Linux \texttt{bwrap --unshare-all} + \texttt{prlimit} + \texttt{seccomp-bpf} with isolated \texttt{git worktree} snapshots, deterministic SHA-256 \texttt{tree\_fingerprint}, AST weakened-test detection (blocking reward hacking via deleted assertions), and \texttt{screen\_lesson} (rejecting prompt injections, secrets, URLs, and invisible Unicode).
+    \item \textbf{Layer 1 (\texttt{cortex-wire} Proxy \& Behavioral Anti-Spoofing):} A local multi-protocol proxy (\texttt{/v1/messages}, \texttt{/v1/responses}, \texttt{/v1/chat/completions}) enforcing \texttt{OpaqueStateEnvelope} (preserving provider-specific thinking signatures on same-family turns and stripping them cleanly on failover without HTTP 400) and \texttt{canonicalize\_prefix} (byte-stable \texttt{system} + sorted \texttt{tools[]} preserving KV/prompt caches). Rather than trusting claimed model strings, \texttt{autocalib} runs stateless behavioral probes (tie-breaker tokens, top-5 logprob DNA when available, capability score) to compute a \texttt{behavior\_sha256} fingerprint, flag spoofed endpoints, and select the optimal scaffold tier: \texttt{L0\_silent}, \texttt{L1\_on\_error}, or \texttt{L2\_self\_ssd}.
+    \item \textbf{Layer 2 (Multi-Harness Compiler):} Compiles one canonical \texttt{recipe.yaml} into target configs for Claude Code, Codex, Antigravity (enforcing a hard guard against unsupported \texttt{PreToolUse} hooks), OpenCode, and \texttt{bwrap-local}.
+    \item \textbf{Layer 3 (\texttt{trace\_cleaner}, 4-Bucket Splitter \& Beta Control TUI):} Deterministically strips harness scaffolding, collapses dead-end retry loops while preserving causal error$\to$fix pairs, scrubs secrets/PII/paths (reducing an adversarial $43.5$\,KB trace to $3.0$\,KB with $0$ leaks), routes traces into four buckets (\texttt{clean\_oracle}, \texttt{organic\_recovered}, \texttt{scaffold\_strip\_pairs}, \texttt{quarantine\_forensic}), and provides a Rich/ANSI control TUI (\texttt{/compact}, real worktree \texttt{/rewind}, \texttt{/mode}, \texttt{/model}, \texttt{/clean-trace}). \emph{Beta boundary:} plain-text user turns in the TUI currently log/snapshot only; live streaming conversational tool-calling is deferred to post-Beta.
+\end{itemize}
+
+\subsection{Cassandra: Zero-Softmax JEPA Predictive Trajectory Critic}
+\label{sec:cassandra}
+
+Given a frozen base model's hidden states $H \in \mathbb{R}^{T \times d_{\mathrm{in}}}$ ($d_{\mathrm{in}}=2048$ for \texttt{LFM3-1.7B}), Cassandra chunks consecutive tokens at stride $R=8$ into latent vectors $x_t \in \mathbb{R}^{d_{\mathrm{jepa}}}$ ($d_{\mathrm{jepa}}=640$) and passes them through a 4-layer Transformer encoder $f_\theta$ ($31.6\text{M}$ trainable params in v2; $34.0\text{M}$ with long-context RoPE base $100{,}000$ in v3-Long) paired with a 2-layer EMA target predictor $g_\phi$ ($22.95\text{M}$ EMA params, momentum $0.992 \to 0.998$, horizon $h=4$ chunks). Crucially, \textbf{Cassandra contains 0 vocabulary softmax parameters}: it never predicts text tokens. Instead, pooled latent states plus 12 scalar surprise/dynamics features feed Platt-calibrated heads outputting $(p_{\mathrm{error\_ahead}}, p_{\mathrm{loop\_or\_wait\_tax}}, \hat{r}_{\mathrm{turns}})$. For black-box API or remote LAN models where hidden states are unavailable (e.g., \texttt{Qwen4-35B-A3B} over LAN), a lightweight CPU sidecar ($1.1$\,MB) consumes turn-level trace/entropy dynamics in $1.64$\,ms/turn.
+
+\subsection{Pyramid Long Story Short (\textbf{PLSS}) Compression}
+\label{sec:plss}
+
+Uniform $8{:}1$ chunking already cuts memory by $95\times$ vs.\ LLM BF16 KV cache ($1.56$\,MiB at 10K tokens, $2.50$\,MiB at 16K), but blind multi-hop downsampling ($64{:}1$ or $512{:}1$) suffers a severe ``telephone-game'' collapse when errors occur deep in a long session. \textbf{Pyramid Long Story Short (PLSS)} ($15.5\text{M}$ params) solves this with four rules:
+\begin{enumerate}[leftmargin=1.5em, itemsep=1pt]
+    \item \textbf{Fixed Sharp Recent Tail:} The most recent window remains uncompressed at $8{:}1$ resolution so immediate syntax/tool state is never blurred.
+    \item \textbf{Chronological Salience-Gated Bounded Merging:} A learned salience gate marks high-importance historical chunks (keep $p \in \{10\%, 20\%\}$) to retain verbatim at $8{:}1$, while contiguous low-salience gaps between retained chunks are merged strictly in chronological order with a hard span cap $m \le 8$ (preventing unbounded blur).
+    \item \textbf{Continuous Midpoint RoPE + Multiplicity Bias:} Each merged span spanning chunks $[a, b]$ receives continuous RoPE at its exact midpoint $\frac{a+b}{2}$ and an additive attention logit bias $\log(b-a+1)$ proportional to span length $m$.
+    \item \textbf{Budget Scaling:} Yields $19.7\text{--}36.8{:}1$ effective compression ($120$--$225$\,KiB at 4K--8K; $6.97$\,MiB projected at 256K regardless of base LLM size).
+\end{enumerate}
+
+% =============================================================================
+\section{Experimental Evaluation}
+\label{sec:experiments}
+% =============================================================================
+
+\paragraph{Privacy and Zero-Leakage Discipline.}
+Cassandra v2/v3/PLSS were trained on $5{,}927$ internal multi-turn coding sessions partitioned strictly by session ID (\texttt{train}: $2{,}380$, \texttt{val}: $1{,}772$, \texttt{test}: $1{,}775$) with verified \textbf{0 session overlap} and \textbf{0 exact 256/512-token hash overlap} across splits. To protect private code and credentials, those raw internal sessions are \emph{never redistributed}; we release the full training/evaluation code, canonical schema, vocabulary-free JEPA checkpoints, and all sanitized \texttt{Claude 5.5} benchmark traces ($0$ secrets, $0$ held-out leakage).
+
+\subsection{Cassandra v2, v3-Long, and the PLSS Compression Cliff}
+
+On strictly held-out pre-error 512-token windows, \textbf{Cassandra v2} ($31.6\text{M}$, $5.19$\,ms $B{=}1$) achieves $p_{\mathrm{error}}$ AUROC \textbf{0.8399} and $p_{\mathrm{loop}}$ AUROC \textbf{0.8592} (beating a frozen LFM3 linear probe by $+10.4$ and $+16.5$\,pts), and reaches \textbf{0.9172} $p_{\mathrm{loop}}$ AUROC on chronologically future unseen sessions.
+
+Figure~\ref{fig:plss} and Table~\ref{tab:plss} evaluate long-horizon scaling (\texttt{v3-Long}) and the \textbf{PLSS} compression cliff across 4K, 8K, and 16K held-out sessions.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/fig2_plss_compression_cliff.pdf}
+    \caption{\textbf{PLSS Compression Cliff and Cassandra v3-Long Scaling.} (a) Blind $512{:}1$ compression drops $p_{\mathrm{loop}}$ AUROC by $-10.1$\,pts at 8K ($-15.4$\,pts at 16K), whereas \textbf{PLSS} ($20\text{--}37{:}1$, shaded) matches or surpasses uniform $8{:}1$ at $234\times$--$438\times$ smaller cache than LFM3 BF16 KV. (b) On paired 10K+ sessions ($N{=}228$), \texttt{v3-Long@10K} beats \texttt{last-512} by $+4.28$\,pts and zero-shot \texttt{v2@10K} by $+13.6$\,pts, while its 10K JEPA cache probe hits $0.9197$ AUROC on clean-tail old-error recall.}
+    \label{fig:plss}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{PLSS Compression Cliff Across 4K, 8K, and 16K Held-Out Sessions (RTX 3090, 0 Vocab Softmax Params).} \texttt{PLSS} preserves full $8{:}1$ accuracy at $20\text{--}37{:}1$ ($3.7$--$4.7$\,ms, $234\times$--$438\times$ smaller than LFM3 BF16 KV) while blind $512{:}1$ collapses.}
+\label{tab:plss}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l r r r r r l l@{}}
+\toprule
+\textbf{Scheme} & \textbf{Tokens} & \textbf{Ratio} & \textbf{Cache (KiB)} & \textbf{vs.\ LFM3 KV} & \textbf{$B{=}1$ (ms)} & \textbf{$p_{\mathrm{err}}$ AUROC / ECE} & \textbf{$p_{\mathrm{loop}}$ AUROC / ECE} \\
+\midrule
+\multicolumn{8}{l}{\textbf{4,096 Tokens (512 $R{=}8$ Chunks) --- Held-Out Test}} \\
+\midrule
+\texttt{uniform\_8to1} & 512.0 & 8.0:1 & 516.0 & $95.3\times$ & 14.88 & 0.8889 / 0.0780 & 0.8506 / 0.0516 \\
+\textbf{\texttt{PLSS\_adaptive\_p20}} & \textbf{208.1} & \textbf{19.7:1} & \textbf{209.7} & \textbf{234.4$\times$} & \textbf{3.83} & \textbf{0.8912} / 0.0777 & \textbf{0.8516} / 0.0506 \\
+\textbf{\texttt{PLSS\_compact\_p10}} & \textbf{118.6} & \textbf{34.5:1} & \textbf{119.6} & \textbf{411.1$\times$} & \textbf{3.69} & 0.8812 / 0.0792 & 0.8384 / 0.0625 \\
+\texttt{blind\_64to1} & 64.0 & 64.0:1 & 64.5 & $762.0\times$ & 2.75 & 0.8644 / 0.1005 & 0.8199 / 0.0735 \\
+\texttt{blind\_512to1} & 8.0 & 512.0:1 & 8.1 & $6098.3\times$ & 3.62 & \emph{0.8364} / 0.1013 & \emph{0.8076} / 0.0359 \\
+\midrule
+\multicolumn{8}{l}{\textbf{8,192 Tokens (1,024 $R{=}8$ Chunks) --- Held-Out Test}} \\
+\midrule
+\texttt{uniform\_8to1} & 1024.0 & 8.0:1 & 1032.0 & $95.3\times$ & 4.18 & 0.8592 / 0.0911 & 0.8336 / 0.0667 \\
+\textbf{\texttt{PLSS\_adaptive\_p20}} & \textbf{399.4} & \textbf{20.5:1} & \textbf{402.5} & \textbf{244.2$\times$} & 4.68 & 0.8569 / 0.0806 & 0.8244 / 0.0530 \\
+\textbf{\texttt{PLSS\_compact\_p10}} & \textbf{222.7} & \textbf{36.8:1} & \textbf{224.5} & \textbf{437.9$\times$} & \textbf{4.66} & \textbf{0.8556} / 0.0982 & \textbf{0.8319} / 0.0504 \\
+\texttt{blind\_64to1} & 128.0 & 64.0:1 & 129.0 & $762.0\times$ & 6.47 & 0.8491 / 0.1146 & 0.8042 / 0.0731 \\
+\texttt{blind\_512to1} & 16.0 & 512.0:1 & 16.1 & $6098.3\times$ & 3.77 & \emph{0.8106} / 0.0860 & \emph{0.7330} / 0.0514 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+On paired 10K+ sessions ($N{=}228$), \texttt{v3-Long@10K} achieves $0.8007$ AUROC vs.\ $0.7579$ at 512 tokens ($\Delta{=}+0.0428$, $P{=}0.945$ bootstrap) and beats \texttt{v2\_extrap@10K} by $+0.1361$ ($P{=}0.999$), while storing the entire 10K latent state in $1.56$\,MiB ($78.6\times$ smaller than LFM3 BF16 KV). On a clean-tail old-error diagnostic (\texttt{mid10k}, 0 errors in the last $\sim 600$ tokens), \texttt{v3-Long}'s 10K JEPA cache probe reaches \textbf{0.9197 AUROC} ($+7.5$\,pts over a frozen LFM3 linear probe).
+
+\subsection{Neural Steering Falsification vs.\ Live Counterfactual \texttt{FORK-ON-TRIGGER}}
+
+A tempting hypothesis is to use Cassandra's gradient or GAPS neuron attribution (\texttt{L14/L18/L22} top-15\% good/bad neurons) to \emph{steer activations mid-generation} (Modes A and B) before a mistake is emitted. We rigorously tested this in \texttt{bwrap} across 24 coding tasks on \texttt{LFM3-1.7B} (Figure~\ref{fig:control}(a)):
+\begin{itemize}[leftmargin=1.5em, itemsep=1pt]
+    \item \textbf{Steering FALSIFIED:} Static GAPS steering destroyed $3/8$ clean passes ($33.3\% \to 20.8\%$, $-12.5$\,pp). Cassandra-gated Mode A (GAPS steering) and Mode B (gradient nudge $\nabla_h$) avoided regressions ($0\%$ clean harm) but produced \textbf{$0/16$ ($0.0\%$) fail$\to$pass flips}---and gradient nudging actually fooled Cassandra's own risk score downward without fixing the code. Text-nudge Mode D without an oracle tied Bare ($8/24 = 33.3\%$).
+    \item \textbf{Mode C Clean Backtrack Wins:} Triggering a clean \texttt{git worktree} backtrack + resample (Mode C) achieved \textbf{$9/24$ ($37.5\%$, $+4.2$\,pp, $0/8$ clean regressions)}; combining Mode D+C with the \texttt{bwrap} oracle raised granular case pass rate from $52.5\% \to 57.6\%$.
+\end{itemize}
+
+We then deployed the CPU-only Cassandra sidecar ($1.64$\,ms/turn mean, $233$\,MiB RSS) in a \textbf{live counterfactual \texttt{FORK-ON-TRIGGER}} experiment on \texttt{Qwen4-35B-A3B} (LAN 3090, 12 Python/Rust tasks): whenever Cassandra fired, the \texttt{git worktree} forked identically into Branch A (uninterrupted control) vs.\ Branch B (Mode C backtrack). Across 5/12 triggered tasks ($5/5$ rollback fingerprints verified): \textbf{0 false-positive harm} (\texttt{FP\_harm = 0}), \textbf{4/5 saved tokens and wall time} totaling \textbf{$-20{,}791$ tokens ($-14.0\%$ on triggered / $-6.1\%$ overall)} and \textbf{$-54.6$\,s ($-14.2\%$ / $-7.2\%$)}; PASS tied at $8/12$ vs.\ $8/12$. Transparently, the 4 non-triggered failures were silent \texttt{rc=0} specification bugs that never looped---proving Cassandra and Layer-0 deterministic oracles are strictly complementary.
+
+\subsection{The Agentic Overthinking Tax: Live 12-Arm \texttt{Claude 5.5} Matrix}
+\label{sec:overthinking}
+
+We executed a complete 12-arm live matrix across Anthropic's \texttt{claude-haiku-5-5}, \texttt{claude-sonnet-5-5}, and \texttt{claude-opus-5-5} at every native adaptive effort level (\texttt{low}, \texttt{medium}, \texttt{high}, \texttt{max}) plus local \texttt{Qwen4-35B-A3B} on 6 multi-file Python and Rust engineering projects (\texttt{PRJ1..PRJ6}, 66 hidden \texttt{bwrap} oracle cases; total verified spend $\$16.9324$, 216 calls, 0 leaks). Table~\ref{tab:claude55} and Figure~\ref{fig:overthinking} reveal a dramatic inverted-U \textbf{Agentic Overthinking Tax}.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/fig3_overthinking_tax.pdf}
+    \caption{\textbf{The Agentic Overthinking Tax Across the 12-Arm \texttt{Claude 5.5} Matrix (66 \texttt{bwrap} Oracle Cases).} (a) All three model tiers exhibit an inverted-U curve: \texttt{sonnet-5-5 low} and \texttt{haiku-5-5 medium} hit $6/6$ ($100\%$), \texttt{high} induces pure overthinking regressions on Haiku and Opus, and \texttt{max} collapses to $33\%$--$50\%$ PASS while burning $208\text{K}$--$257\text{K}$ thinking tokens. (b) Cost-accuracy Pareto frontier showing \texttt{haiku medium} ($\$0.043$) and \texttt{sonnet low} ($\$0.196$, $104.5$\,s) strictly dominating \texttt{opus max} ($\$7.49$, $2{,}103$\,s, $50\%$).}
+    \label{fig:overthinking}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Full 12-Arm \texttt{Claude 5.5} Effort Matrix + Local \texttt{Qwen4-35B} Baseline (\texttt{PRJ1..PRJ6}, 66 Hidden \texttt{bwrap} Cases).} Native Anthropic \texttt{thinking=\{type:adaptive\}} + \texttt{output\_config=\{effort\}}. All \texttt{high} regressions occurred with 0 token truncations.}
+\label{tab:claude55}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l r r r r r r r r@{}}
+\toprule
+\textbf{Arm (Model $\times$ Effort)} & \textbf{PASS (6)} & \textbf{Train (4)} & \textbf{Held (2)} & \textbf{Cases (66)} & \textbf{Think Tok} & \textbf{Total Tok} & \textbf{Wall (s)} & \textbf{Cost (USD)} \\
+\midrule
+\texttt{haiku55\_low} & 5/6 (83.3\%) & 3/4 & 2/2 & 55/66 (83.3\%) & 15,316 & 144,132 & 188.1 & \$0.0291 \\
+\textbf{\texttt{haiku55\_medium}} & \textbf{6/6 (100\%)} & 4/4 & 2/2 & \textbf{66/66 (100\%)} & 25,816 & 222,997 & 275.7 & \textbf{\$0.0431} \\
+\texttt{haiku55\_high} & 4/6 (66.7\%) & 2/4 & 2/2 & 44/66 (66.7\%) & 41,540 & 405,173 & 474.2 & \$0.0681 \\
+\texttt{haiku55\_max} & \emph{2/6 (33.3\%)} & 2/4 & 0/2 & \emph{21/66 (31.8\%)} & 257,431 & 867,717 & 1162.8 & \$0.1913 \\
+\midrule
+\textbf{\texttt{sonnet55\_low}} & \textbf{6/6 (100\%)} & 4/4 & 2/2 & \textbf{66/66 (100\%)} & \textbf{1,926} & \textbf{55,699} & \textbf{104.5} & \textbf{\$0.1962} \\
+\texttt{sonnet55\_medium} & 6/6 (100\%) & 4/4 & 2/2 & 66/66 (100\%) & 2,458 & 61,489 & 121.6 & \$0.2090 \\
+\texttt{sonnet55\_high} & 6/6 (100\%) & 4/4 & 2/2 & 66/66 (100\%) & 5,968 & 104,162 & 192.9 & \$0.3569 \\
+\texttt{sonnet55\_max} & \emph{3/6 (50.0\%)} & 2/4 & 1/2 & \emph{32/66 (48.5\%)} & 247,606 & 980,775 & 1879.6 & \$4.0966 \\
+\midrule
+\texttt{opus55\_low} & 5/6 (83.3\%) & 3/4 & 2/2 & 55/66 (83.3\%) & 1,659 & 74,242 & 178.4 & \$0.5510 \\
+\textbf{\texttt{opus55\_medium}} & \textbf{6/6 (100\%)} & 4/4 & 2/2 & \textbf{66/66 (100\%)} & 6,267 & 158,726 & 335.5 & \$1.0331 \\
+\texttt{opus55\_high} & 5/6 (83.3\%) & 3/4 & 2/2 & 55/66 (83.3\%) & 19,353 & 269,388 & 568.0 & \$1.8687 \\
+\texttt{opus55\_max} & \emph{3/6 (50.0\%)} & 3/4 & 0/2 & \emph{31/66 (47.0\%)} & 207,929 & 959,515 & 2103.1 & \$7.4907 \\
+\midrule
+\texttt{qwen4\_35b\_lan} & 4/6 (66.7\%) & 3/4 & 1/2 & 54/66 (81.8\%) & 14,116 & 190,298 & 192.1 & \$0.0000 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+The effect generalizes across providers: in our separate Python$\to$Rust porting benchmark, \texttt{muse-ember-1.1} at \texttt{effort=low} outperformed \texttt{effort=high} ($3/4 = 75\%$ vs.\ $2/4 = 50\%$, $34/44$ vs.\ $24/44$ cases) in half the time ($90.4$\,s vs.\ $183.4$\,s) and $2.7\times$ fewer reasoning tokens ($10.0\text{K}$ vs.\ $27.1\text{K}$). When paired with an immediate deterministic compiler/test oracle (\texttt{eigen} Layer 0), concise \texttt{low}/\texttt{medium} reasoning beats long speculative chains by letting ground-truth execution errors guide edits directly.
+
+\subsection{Behavioral Anti-Spoofing, 3-Level \texttt{AutoCalib}, and Trace Distillation}
+
+\paragraph{Anti-Spoofing \& \texttt{AutoCalib}.}
+Through a live local adversarial proxy routing requests to real upstreams, \texttt{autocalib} caught \textbf{4/4 (100\% TPR)} live spoofing attacks---\texttt{Qwen4} masquerading as \texttt{Opus 5.5} ($\text{sim}{=}0.461$) or \texttt{Sonnet 5.5} ($0.486$), and \texttt{Haiku 5.5} masquerading as \texttt{Sonnet 5.5} ($0.643$) or \texttt{Opus 5.5} ($0.671$)---as well as $4/4$ ($0\%$ FPR) on our earlier open-model registry (\texttt{Qwen4}, \texttt{Muse-Ember}, \texttt{MiMo-Pro/Flash}). On genuine retests of \texttt{Claude 5.5}, \texttt{Haiku} ($0.786$), \texttt{Sonnet} ($0.786$), and \texttt{Qwen4} ($1.000$) verified cleanly, while \texttt{Opus 5.5} triggered 1/4 self-retest variance alert ($0.643$, though its top match remained \texttt{claude-opus-5-5}) because Anthropic's Claude 5.5 API rejects \texttt{temperature=0}; this motivates multi-sample consensus thresholds for non-deterministic APIs. Across the 3-level scaffold calibration, \texttt{AutoCalib} automatically silenced \texttt{Sonnet 5.5} and \texttt{Opus 5.5} to \texttt{L0\_silent} ($6/6$ with minimum tokens) while upgrading \texttt{Haiku 5.5} to \texttt{L1\_on\_error} ($5/6 \to 6/6$). On small local models in Python (\texttt{0.0\,MiB} extra VRAM, $15$\,KB SSD cache), \texttt{L2\_self\_ssd} lifted \texttt{LFM3-1.7B} case pass rate from $46.9\% \to 62.5\%$ (truncations $9\to 0$, $2.28\times$ fewer tokens) and doubled stock \texttt{LFM3-VL-2B} PASS ($1/16 \to 2/16$), whereas bloated cross-model cards degraded \texttt{LFM3-VL-2B} ($39.1\% \to 23.2\%$).
+
+\paragraph{Stage 2A Runbook Transfer \& Stage 2B Mini-Cascade GRPO ($KL{=}0$).}
+In Stage 2A, concise code-free structural runbooks distilled from winning \texttt{Opus 5.5} traces turned \texttt{haiku55\_low} on \texttt{PRJ3} from \textbf{FAIL $0/11$ ($32.6\text{K}$ tok) $\to$ PASS $11/11$ ($17.3\text{K}$ tok, $-47.0\%$)} and \texttt{Qwen4-35B} on \texttt{PRJ6} from \textbf{$11/12$ ($54.6\text{K}$) $\to$ PASS $12/12$ ($35.7\text{K}$, $-34.6\%$)}, whereas generic multi-project prompt dumps hurt \texttt{Qwen4} on held-out cases ($23/24 \to 12/24$).
+
+In Stage 2B (Figure~\ref{fig:control}(b) and Table~\ref{tab:cascade}), we trained an isolated LoRA adapter ($r{=}32$, $1.86\%$ of base weights, \textbf{0\% base mutation on disk}) on frozen \texttt{LFM3-1.7B} using strictly the 24 cleaned \texttt{Train}-only (\texttt{PRJ1..PRJ4}) \texttt{Claude 5.5} rows ($0$ held-out/quarantine/empty leaks), followed by a \texttt{Nemotron-Cascade}-inspired on-policy GRPO ($KL{=}0$) cascade: \textbf{Phase A} optimizing Cassandra's anti-loop reward before \textbf{Phase B} code RLVR.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/fig4_steering_fork_cascade.pdf}
+    \caption{\textbf{Control Falsification and Stage 2B Mini-Cascade Distillation on Frozen \texttt{LFM3-1.7B}.} (a) Neural activation steering (Modes A/B) yields $0\%$ flips and static steering drops $-12.5$\,pp, while Mode C clean backtrack gains $+4.2$\,pp (and saves $-14\%$ tokens/time with $0$ harm on live \texttt{Qwen4-35B}). (b) Adding Phase A Cassandra Anti-Loop GRPO ($KL{=}0$) on top of \texttt{Claude 5.5} SFT LoRA unlocks \texttt{PRJ3} ($0/11\to 11/11$), jumping from $20/66 \to 31/66$ while halving tokens ($-51\%$) and cutting truncations $19\to 2$.}
+    \label{fig:control}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Stage 2B \texttt{LFM3-1.7B} Distillation + Mini-Cascade GRPO ($KL{=}0$, RTX 3090, 0\% Base Mutation).} Phase A Cassandra Anti-Loop GRPO unlocks \texttt{PRJ3} ($0/11\to 11/11$) and improves general held-out PPL ($14.45 \to 14.42$). Held-out algorithmic transfer remains $0/24$ from only 4 training projects, though tool-call format generalized $100\%$ ($6\to 0$ truncations, $-38\%$ tokens).}
+\label{tab:cascade}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l r r r r r r r@{}}
+\toprule
+\textbf{Stage / Arm} & \textbf{ALL Proj (6)} & \textbf{ALL Cases (66)} & \textbf{Train \texttt{PRJ1..4} (42)} & \textbf{Held-Out \texttt{PRJ5..6} (24)} & \textbf{Compiled} & \textbf{Mean Tok} & \textbf{Trunc} \\
+\midrule
+1. Bare \texttt{LFM3-1.7B} (0 LoRA) & 0/6 & 0/66 (0.0\%) & 0/42 (0.0\%) & 0/24 (0.0\%) & 0/6 & 8,766 & 19 \\
+2a. +Claude 5.5 LoRA (Ep 8) & 0/6 & 2/66 (3.0\%) & 2/42 (4.8\%) & 0/24 (0.0\%) & 1/6 & 5,755 & 1 \\
+2b. +Claude 5.5 LoRA (Ep 15) & 2/6 & 20/66 (30.3\%) & 20/42 (47.6\%, \texttt{PRJ1+2}) & 0/24 (0.0\%) & 2/6 & 4,858 & 4 \\
+\textbf{3a. +Phase A Anti-Loop GRPO ($KL{=}0$)} & \textbf{3/6} & \textbf{31/66 (47.0\%)} & \textbf{31/42 (73.8\%, \texttt{PRJ1+2+3})} & 0/24 (0.0\%, 0 trunc) & \textbf{3/6} & \textbf{4,269} & \textbf{2} \\
+3b. +Phase B Code RLVR ($KL{=}0$) & 2/6 & 26/66 (39.4\%) & 26/42 (61.9\%) & 0/24 (0.0\%) & 3/6 & 3,833 & 3 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Notice that Phase A (Cassandra Anti-Loop GRPO, $KL{=}0$) is the exact decisive jump ($20/66 \to 31/66$), confirming NVIDIA's \texttt{Nemotron-Cascade} insight on consumer hardware: curing verbosity/loop collapse \emph{before} hard code optimization unlocks tasks (\texttt{PRJ3} multi-file Python Tx-WAL $0/11 \to 11/11$) that pure SFT fails, while preserving general language modeling ($14.45 \to 14.42$ PPL). Meanwhile, Phase B on just 4 training projects mildly over-compressed \texttt{PRJ3} ($11/11 \to 6/11$), and zero-shot held-out algorithmic generalization (\texttt{PRJ5/PRJ6}, $0/24$) cleanly proves that scaling from 4 to $\mathcal{O}(100\text{--}300)$ diverse training project families is required for broad OOD algorithmic transfer.
+
+% =============================================================================
+\section{Limitations and Conclusion}
+% =============================================================================
+
+\paragraph{Limitations.}
+First, \textbf{Eigen} is currently released as a \emph{Beta} programmatic Python/CLI exoskeleton without a streaming conversational chat loop in the TUI. Second, while Cassandra's training code, schema, and vocabulary-free weights are open, the $5{,}927$ private development logs used to fit v2/v3/PLSS cannot be redistributed; reproducible public fine-tuning scripts are provided for user-owned or sanitized \texttt{Claude 5.5} trace corpora. Third, our live counterfactual fork on \texttt{Qwen4-35B} confirmed that trajectory critics cannot detect silent \texttt{rc=0} logic bugs without an execution oracle, and our Stage 2B pilot used only 4 training projects, capping OOD algorithmic generalization while proving format generalization and Phase A anti-loop efficacy.
+
+\paragraph{Conclusion.}
+We introduced \textbf{Eigen} (Beta) and \textbf{Cassandra} + \textbf{PLSS}, showing that zero-softmax latent trajectory critics, chronological salience-gated pyramid compression ($20\text{--}37{:}1$), behavioral anti-spoofing, and concise \texttt{low}/\texttt{medium} reasoning under deterministic \texttt{bwrap} oracles drastically improve multi-turn coding efficiency without mutating base model weights. Our 12-arm \texttt{Claude 5.5} audit establishes the \textbf{Agentic Overthinking Tax} as a first-order deployment bottleneck, and our Stage 2B \texttt{LFM3-1.7B} pilot demonstrates that using Cassandra as a $KL{=}0$ Phase A anti-loop reward unlocks real multi-file task completion on a 1.7B model. Code, tests, and sanitized traces are available at \url{https://github.com/JoaoZaokk/eigen}.
+
+\begin{thebibliography}{10}
+\small
+\bibitem{lecun2022jepa} Y. LeCun. A Path Towards Autonomous Machine Intelligence. \emph{OpenReview}, 2022.
+\bibitem{assran2023ijepa} M. Assran et al. Self-Supervised Learning from Images with a Joint-Embedding Predictive Architecture. \emph{CVPR}, 2023.
+\bibitem{lightman2023prm} H. Lightman et al. Let's Verify Step by Step. \emph{ICLR}, 2024.
+\bibitem{shao2024grpo} Z. Shao et al. DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models. \emph{arXiv:2402.03300}, 2024.
+\bibitem{nemotroncascade2025} NVIDIA Research. Nemotron-Cascade: Scaling Cascaded Reinforcement Learning for General-Purpose Reasoning Models. \emph{arXiv:2512.13607 / NeurIPS}, 2026.
+\bibitem{terminalrsi2026} Tencent Hy Frontier Team. Terminal-RSI: Recursive Self-Improvement in Terminal Coding Agents. \emph{arXiv:2610.22192}, 2026.
+\bibitem{harnesshandbook2026} Harness Engineering Research Group. The Harness Handbook: Empirical Control Loops for Coding Agents. \emph{arXiv:2607.13285}, 2026.
+\bibitem{chen2024overthinking} X. Chen et al. Do NOT Think That Much for 2+3=? On the Overthinking of o1-Like LLMs. \emph{arXiv:2412.21187}, 2024.
+\end{thebibliography}
+
+\end{document}

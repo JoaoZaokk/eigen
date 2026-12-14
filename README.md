@@ -32,6 +32,20 @@ Official code, unit tests, compiled paper PDF, LaTeX source, and sanitized bench
 
 ![Steering Falsification, FORK-ON-TRIGGER & Cascade](paper/figures/fig4_steering_fork_cascade.png)
 
+## December 14, 2026 Empirical Addendum (9 New Figures & Multi-Vendor Scaling)
+
+Full measured tables, transparent boundary results, and 9 new publication figures are documented in **[TECHNICAL_ADDENDUM_DEC14.md](TECHNICAL_ADDENDUM_DEC14.md)** (`results/dec14_addendum/`):
+
+- **8 Frontier GGUFs (`15B–74B`, 4 Vendors) + Plug-and-Play `Cassandra-Close (12M)`:** `34/144 → 62/144` (**`+82.4%` rel.**), `-73.8%` thinking tokens, `100%` Natural Close (`Gemma4-26B: 3→10/18`, `Qwen4-35B: 4→10/18`, `0%` weight edits).
+- **14-Model `SDT` Phase Transition (`5× → 760×`):** Super-Transfer (`5×–127×`) → Exact Break-Even (`224×`, `1.7B`) → Cliff (`633×`, `0.6B`) → `0%` FPR Guard (`760×`, `0.5B`).
+- **Shadow Continual Cassandra (5 Vendors + Lean 4) & 90-Task Live Calibration:** `0%` father replay suffers silent Early FPR drift (`25.3% → 45.9%`), whereas `5%–20%` father anchor triggers **backward positive transfer onto the father itself** (`Close AUC 0.9220`, `Loop AUC 0.9081`, lowest NLL `0.3491/0.3363`) and beats `v2_cal` across 5 live frontier models (`33/90` vs `32/90` with `-35%` think tokens; `v1` 1-strike still leads live at `43/90`).
+- **Cloud 96 GB Blackwell `100% Full-BF16` Exoskeleton-OFF Graduation (`3/3` Architectures):** Unplugging Cassandra completely after persistent `Full-BF16` training jumps blind Auto-Recall (`4/8→7/8`, `5/8→7/8`, `8/8`) and unseen Code/PDE (`LFM3-1.7B: 1/6→3/6 (3×)`, `Qwen3.5-4B: 3/6→4/6`, `Nanbeige4.3-3B: 2/6→3/6 → 4/6 +Cass`), cuts `-32%` to `-59%` solo think tokens, and proves the **Training-Wheels Graduation Law** (re-attaching the guard degrades models once `NC >= 90%`).
+- **Progressive Textbook Schools + 80-Agent Real-Compiler Swarms (`LFM3-1.7B`, Single RTX 3090):** 5-Language Systems School (`Python, C ASan, C++20 ASan, C#, Rust`, `776` rollouts, peak `1,019 tok/s`) lifts blind exam pass rate from **`0/15 → 2/15 (Base+Cass) → 9/15 (60.0%)`** (`Python 3/3`, `C 2/3`, `C++20 2/3`, `C# 1/3`, `Rust 1/3`); Math/PDE/Core `Lean 4.36.0` School (`824` rollouts) breaks `0/6` cold-start (`L02_sum_odds_sq` formally proven, `26.7×` Lean 4 score, `18×` Riemann/NS score).
+
+![3-Model Full-BF16 Graduation Exoskeleton-OFF](paper/figures/dec14_addendum/fig8_cloud_fullft_graduation_exoskeleton_off.png)
+
+![Progressive Textbook Schools 5-Lang & Math/Lean4](paper/figures/dec14_addendum/fig9_progressive_textbook_schools.png)
+
 ## Quick Start (Standalone CLI & Tests)
 
 ```bash
